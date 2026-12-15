@@ -1,5 +1,6 @@
-# Python 3.10. Select a PyTorch wheel for your CPU or CUDA installation.
-torch>=2.3,<2.6
+# Linux, Python 3.10. See scripts/setup_environment.sh for CPU and CUDA wheels.
+torch==2.5.1
+gdown==6.4.2
 numpy==1.23.5
 scipy==1.15.3
 safetensors>=0.4.5,<1

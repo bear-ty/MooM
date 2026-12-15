@@ -8,36 +8,60 @@
   <a href="https://cite.nju.edu.cn/People/Faculty/20190621/i5054.html">Xun Cao</a>
 </p>
 <p align="center">School of Electronic Science and Engineering, Nanjing University</p>
-<p align="center"><a href="#run">Run</a> · <a href="#inputs">Inputs</a> · <a href="#robots">Robots</a> · <a href="#python">Python</a> · <a href="docs/VIDEO_FRONTEND.md">Video features</a></p>
+<p align="center">
+  <picture><img src="assets/paper.svg" alt="arXiv · Coming soon"></picture>
+  <picture><img src="assets/project.svg" alt="Project Page · Coming soon"></picture>
+  <picture><img src="assets/citation.svg" alt="BibTeX · Coming soon"></picture>
+  <a href="https://drive.google.com/drive/folders/1bEjdmtYeigti9zDaqmj64S9cztS1mApG?usp=drive_link"><img src="assets/weights.svg" alt="Download weights from Google Drive"></a>
+</p>
+
+<p align="center"><a href="#run">🚀 Quick start</a> · <a href="#inputs">Inputs</a> · <a href="#robots">🤖 Robots</a> · <a href="#python">Python</a> · <a href="docs/VIDEO_FRONTEND.md">Video features</a> · <a href="#tests">Tests</a></p>
 
 ![Video, SMPL, text and sparse poses feed one motion representation, illustrated with four motion examples.](assets/overview.webp)
 
-MooM encodes observed motion, generates motion from language and fills in the gaps between poses. Reuse the same trajectory across eight humanoid decoders. A single command writes the shared motion and one joint trajectory per selected robot at 30 Hz.
+**Many-to-one, one-to-Many.** MooM recovers motion from video features or SMPL motion capture and generates motion from text or sparse keyframes. Compose inputs on one timeline, then decode joint trajectories directly for up to eight humanoids at 30 Hz.
 
 ## Run
 
-Use Python 3.10 on Linux. Install PyTorch for your CPU or CUDA platform before installing the remaining packages. The reference environments used PyTorch 2.3.0 on CPU and 2.5.1 on CUDA. The neutral body model and text encoder are loaded only for inputs that require them.
+Use **Linux x86-64, Bash and Python 3.10** with `venv` and `pip`. From the repository root, run
 
 ```bash
-python -m venv .venv
+bash scripts/setup_environment.sh
 source .venv/bin/activate
-python -m pip install --upgrade pip wheel "setuptools<81"
-python -m pip install torch==2.5.1
-python -m pip install --no-build-isolation -r requirements.txt
-unzip -n MooM-weights.zip
-(cd checkpoints && sha256sum -c SHA256SUMS.txt)
 ```
 
-Extract the weights archive at the repository root. Its two files are `checkpoints/moom_codec.safetensors` and `checkpoints/moom_prior.safetensors`. You can also point `--weights` to the folder that contains both files. MooM checks each file against the repository manifest before loading it.
+The script creates an isolated `.venv`, installs PyTorch 2.5.1 and the Python dependencies, downloads the two MooM checkpoints from [Google Drive](https://drive.google.com/drive/folders/1bEjdmtYeigti9zDaqmj64S9cztS1mApG?usp=drive_link), verifies SHA-256 and runs the inference tests. It reuses verified weights on subsequent runs. By default it selects CUDA 12.4 on machines with a visible NVIDIA GPU and CPU elsewhere. Use `MOOM_TORCH=cpu` or `MOOM_TORCH=cu124` to override detection. Set `PYTHON=/path/to/python3.10` if needed.
 
-Generate a five-second walk. Choose a new output directory for each run.
+**Try a five-second walk.** Choose a new output directory for each run.
 
 ```bash
 python infer.py --prompt "keep walking forward" --duration 5 --seed 99101 \
   --robots all --out outputs/walk
 ```
 
-The first prompt loads [T5-3B](https://huggingface.co/google-t5/t5-3b) via Transformers. It runs on CPU and requires enough host memory for the full encoder. Use `--t5-path` for a local copy. A cached embedding bypasses the encoder. The diffusion model uses CUDA when available and accepts `--device cpu`.
+Look in `outputs/walk/` for the shared motion, one NPZ per robot and a `motion.json` summary. Use `--robots G1` to export just one robot.
+
+### 📦 Resources
+
+| Resource | When you need it | How to obtain it |
+|---|---|---|
+| MooM codec and prior | All inference | The setup script installs both under `checkpoints/`. |
+| [T5-3B](https://huggingface.co/google-t5/t5-3b) | Text prompts | Transformers fetches this large encoder on first use. Allow about 11 GB of disk space and enough host RAM to run it on CPU. Use `--t5-path` for a local model or supply precomputed embeddings. |
+| [Neutral SMPL](https://smpl.is.tue.mpg.de/) | Body parameters and body-based keyframes | Obtain the licensed model separately. Pass a trusted file via `--body-model`. |
+| [Tracked video features](docs/VIDEO_FRONTEND.md) | Video input | Extract features separately. The release accepts NPZ inputs. |
+
+<details>
+<summary>Using a local copy of the weights or a machine without Google Drive access</summary>
+
+Download [MooM-weights.zip](https://drive.google.com/drive/folders/1bEjdmtYeigti9zDaqmj64S9cztS1mApG?usp=drive_link) and keep it zipped. The following command still needs access to Python packages or a populated package cache.
+
+```bash
+MOOM_WEIGHTS_ZIP=/path/to/MooM-weights.zip bash scripts/setup_environment.sh
+```
+
+The expected archive SHA-256 is `1534c2b6767cd341c0ad4a9c8567e80d0ca3c4919a04419af321133493e5f091`. With the environment active, run `python scripts/download_weights.py` to check or repair the checkpoints. MooM verifies the two tensor files against the [repository manifest](checkpoints/SHA256SUMS.txt) before loading them, including when you pass a custom directory via `--weights`.
+
+</details>
 
 ## Inputs
 
@@ -125,6 +149,15 @@ Use `from_smpl`, `from_video_features`, `from_keyframes` or `compose` to produce
 
 ## Inference details
 
+![MooM architecture with video and SMPL encoders, a shared motion representation, conditional generation and robot decoders.](assets/architecture.webp)
+
+**Unified direct robot motion generation.** BeyondRetarget predicts robot motion directly from video. MooM extends this idea to multimodal motion recovery and generation. Each robot’s decoder reads the same pose codes and predicts its own joint angles. The root trajectory is handled separately. At inference, this avoids producing a full human trajectory solely to fit it to each robot. It also reduces the risk of losing useful input details or carrying reconstruction errors into a separate fitting step.
+
+Training has two stages.
+
+1. **Observation alignment.** Kinematic errors across humanoids supervise the video and SMPL encoders and the robot decoders jointly. The frozen TRAM-VIMO backbone provides visual and motion features together with estimates of local pose and body shape. The alignment loss updates only the video branch, using motion capture as its target.
+2. **Conditional generation.** We freeze the encoders and decoders and train a heading-local diffusion prior. It generates motion from text, connects sparse poses and continues observed motion without first synthesizing an SMPL sequence.
+
 The released prior uses the original EMA parameters, 50 DDIM steps and guidance scale 2.5. Duration defaults depend on the English instruction. Continuous walking may use up to 105 extra internal frames and retain one active interval from the same draw. A supplied prefix fixes the starting point. Local timing correction requires measurable cycles. The solver preserves generated anchor frames when smoothing their neighborhoods. A compact set of G1 foot probes guards against excessive displacement. It does not perform contact simulation.
 
 These inference refinements and the final joint limits are intended for practical use. The paper reports its original evaluation protocol. Do not attribute results from the release pipeline to the paper tables without evaluating the change.
@@ -138,6 +171,14 @@ SMPL_MODEL=local/SMPL_NEUTRAL.pkl python -m unittest discover -s tests -v
 
 Weight-dependent tests run when the files are in `checkpoints/` or the directory given by `MOOM_WEIGHTS`. The body test also requires `SMPL_MODEL`. Synthetic tests check shapes and invariants, including fixed prefixes and joint limits. They do not measure motion quality.
 
+## Citation
+
+**BibTeX · Coming soon**. The citation will appear here when the paper is available.
+
+## Usage and attribution
+
+The MooM weight archive is marked for **noncommercial research and evaluation only**. The adapted GEM component follows the [NVIDIA OneWay Noncommercial License](licenses/GEM-LICENSE). Terms for the original MooM code are pending. See [third-party notices](THIRD_PARTY_NOTICES.md) before using or redistributing any component.
+
 ## Acknowledgments
 
-MooM builds on [GEM](https://github.com/NVlabs/GENMO) and the visual feature pipeline of [TRAM](https://github.com/yufu-wang/tram). See [third-party notices](THIRD_PARTY_NOTICES.md) for component terms and external resources. GEM-derived code is subject to the [NVIDIA OneWay Noncommercial License](licenses/GEM-LICENSE).
+We thank the teams behind [GEM](https://github.com/NVlabs/GENMO), [TRAM](https://github.com/yufu-wang/tram), [SMPL](https://smpl.is.tue.mpg.de/) and [T5](https://huggingface.co/google-t5/t5-3b). The training data sources include [BEDLAM](https://bedlam.is.tue.mpg.de/), [Human3.6M](https://vision.imar.ro/human3.6m/description.php) and [HumanML3D](https://github.com/EricGuo5513/HumanML3D).
