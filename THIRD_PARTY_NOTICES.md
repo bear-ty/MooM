@@ -1,6 +1,6 @@
 # Components and external resources
 
-The original MooM components do not yet have a project-wide license. Existing third-party terms remain in force. The separate MooM archive carries its own notice restricting the weights to noncommercial research and evaluation. This document does not grant additional rights.
+[CC BY-NC 4.0](LICENSE) covers the MooM authors’ original source code and documentation text. The grant excludes GEM-derived code, externally distributed checkpoints, third-party components, datasets, robot assets and figures. Keep the original license and attribution notices with the components they cover. The [checkpoint guide](docs/WEIGHTS.md) lists the terms that accompany the two separately hosted model files.
 
 ## Software and models
 
@@ -21,4 +21,4 @@ For Human3.6M, please cite both publications specified in its agreement.
 - C. Ionescu, D. Papava, V. Olaru and C. Sminchisescu. *Human3.6M: Large Scale Datasets and Predictive Methods for 3D Human Sensing in Natural Environments*. IEEE TPAMI, 2014.
 - C. Ionescu, F. Li and C. Sminchisescu. *Latent Structured Models for Human Pose Estimation*. ICCV, 2011.
 
-The overview illustration and any third-party source imagery have separate rights. Availability here does not grant permission to reuse them.
+The overview and architecture illustrations and any third-party source imagery have separate rights. Availability here does not grant permission to reuse them.

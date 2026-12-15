@@ -10,7 +10,7 @@
 <p align="center">School of Electronic Science and Engineering, Nanjing University</p>
 <p align="center">
   <picture><img src="assets/paper.svg" alt="arXiv · Coming soon"></picture>
-  <picture><img src="assets/project.svg" alt="Project Page · Coming soon"></picture>
+  <a href="https://bear-ty.github.io/MooM_web/"><img src="assets/project.svg" alt="Open the MooM project page"></a>
   <picture><img src="assets/citation.svg" alt="BibTeX · Coming soon"></picture>
   <a href="https://drive.google.com/drive/folders/1bEjdmtYeigti9zDaqmj64S9cztS1mApG?usp=drive_link"><img src="assets/weights.svg" alt="Download weights from Google Drive"></a>
 </p>
@@ -23,7 +23,9 @@
 
 ## Run
 
-Use **Linux x86-64, Bash and Python 3.10** with `venv` and `pip`. From the repository root, run
+Use **Linux x86-64, Bash and Python 3.10** with `venv` and `pip`. Download the [source code](https://github.com/bear-ty/MooM) and run the following commands from the repository root.
+
+Setup downloads [MooM checkpoints](docs/WEIGHTS.md) for **noncommercial research and evaluation only**. Review the [component licenses](#license-and-attribution) before installing.
 
 ```bash
 bash scripts/setup_environment.sh
@@ -45,7 +47,7 @@ Look in `outputs/walk/` for the shared motion, one NPZ per robot and a `motion.j
 
 | Resource | When you need it | How to obtain it |
 |---|---|---|
-| MooM codec and prior | All inference | The setup script installs both under `checkpoints/`. |
+| [MooM codec and prior](docs/WEIGHTS.md) | All inference | The setup script installs both under `checkpoints/`. |
 | [T5-3B](https://huggingface.co/google-t5/t5-3b) | Text prompts | Transformers fetches this large encoder on first use. Allow about 11 GB of disk space and enough host RAM to run it on CPU. Use `--t5-path` for a local model or supply precomputed embeddings. |
 | [Neutral SMPL](https://smpl.is.tue.mpg.de/) | Body parameters and body-based keyframes | Obtain the licensed model separately. Pass a trusted file via `--body-model`. |
 | [Tracked video features](docs/VIDEO_FRONTEND.md) | Video input | Extract features separately. The release accepts NPZ inputs. |
@@ -175,9 +177,17 @@ Weight-dependent tests run when the files are in `checkpoints/` or the directory
 
 **BibTeX · Coming soon**. The citation will appear here when the paper is available.
 
-## Usage and attribution
+## License and attribution
 
-The MooM weight archive is marked for **noncommercial research and evaluation only**. The adapted GEM component follows the [NVIDIA OneWay Noncommercial License](licenses/GEM-LICENSE). Terms for the original MooM code are pending. See [third-party notices](THIRD_PARTY_NOTICES.md) before using or redistributing any component.
+The authors license their original MooM code and documentation under [CC BY-NC 4.0](LICENSE). When sharing or adapting those materials, credit the [MooM authors](https://github.com/bear-ty/MooM), link to the [license](https://creativecommons.org/licenses/by-nc/4.0/) and indicate changes.
+
+| Component | Applicable terms |
+|---|---|
+| GEM-derived implementation in [`moom/prior.py`](moom/prior.py) | [NVIDIA OneWay Noncommercial License](licenses/GEM-LICENSE) and [upstream attributions](licenses/GEM-ATTRIBUTIONS.md) |
+| Separately distributed MooM checkpoints | **Noncommercial research and evaluation only** under the archive notice. See [weights and data sources](docs/WEIGHTS.md). |
+| Third-party code, datasets, robot assets, diagrams and source imagery | Excluded from the CC grant. See [third-party notices](THIRD_PARTY_NOTICES.md) for the applicable terms. |
+
+Each component retains its own terms when used together.
 
 ## Acknowledgments
 

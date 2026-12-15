@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="185" height="26" role="img" aria-label="Project Page · Coming soon">
-  <title>Project Page · Coming soon</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="185" height="26" role="img" aria-label="Project Page · Visit site">
+  <title>Project Page · Visit site</title>
   <clipPath id="pill"><rect width="185" height="26" rx="6"/></clipPath>
   <g clip-path="url(#pill)">
     <path fill="#3b6096" d="M0 0h91v26H0z"/>
-    <path fill="#edf2f6" d="M91 0h94v26H91z"/>
+    <path fill="#e6f4ff" d="M91 0h94v26H91z"/>
   </g>
   <g text-anchor="middle" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11">
     <text x="45.5" y="17" fill="white" font-weight="bold">Project Page</text>
-    <text x="138" y="17" fill="#405b70">Coming soon</text>
+    <text x="138" y="17" fill="#234b78">Visit site</text>
   </g>
 </svg>
