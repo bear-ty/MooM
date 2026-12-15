@@ -153,7 +153,7 @@ Use `from_smpl`, `from_video_features`, `from_keyframes` or `compose` to produce
 
 ![MooM architecture with video and SMPL encoders, a shared motion representation, conditional generation and robot decoders.](assets/architecture.webp)
 
-**Unified direct robot motion generation.** BeyondRetarget predicts robot motion directly from video. MooM extends this idea to multimodal motion recovery and generation. Each robot’s decoder reads the same pose codes and predicts its own joint angles. The root trajectory is handled separately. At inference, this avoids producing a full human trajectory solely to fit it to each robot. It also reduces the risk of losing useful input details or carrying reconstruction errors into a separate fitting step.
+**Unified direct robot motion generation.** MooM takes an end-to-end approach to learning a shared space for multimodal motion recovery and generation. Each robot uses one decoder to map both recovered and generated pose codes directly to joint angles. The root trajectory is handled separately. At inference, this avoids producing a full human trajectory solely to fit it to each robot. It also reduces the risk of losing useful input details or carrying reconstruction errors into a separate fitting step.
 
 Training has two stages.
 
