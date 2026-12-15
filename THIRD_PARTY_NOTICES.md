@@ -1,0 +1,9 @@
+# Components and external resources
+
+- **[NVIDIA GEM](https://github.com/NVlabs/GENMO)**. The transformer in `moom/prior.py` adapts the GEM architecture for a single timeline, MooM motion channels and condition fusion. Its original attribution and the [complete license](licenses/GEM-LICENSE) are included along with [upstream attributions](licenses/GEM-ATTRIBUTIONS.md). The NVIDIA terms restrict covered uses to noncommercial research and evaluation. The weights archive also carries these notices. It contains the trained MooM parameters and no upstream GEM checkpoint.
+- **[TRAM](https://github.com/yufu-wang/tram)** and **[DROID-SLAM](https://github.com/princeton-vl/DROID-SLAM)**. Visual estimation and camera tracking run separately. Obtain the upstream implementations, checkpoints and permissions from their publishers. No visual backbone, SLAM model or tracker is included.
+- **[SMPL](https://smpl.is.tue.mpg.de/)** and **[smplx](https://github.com/vchoutas/smplx)**. Follow the publisher's registration and model terms. Provide your own neutral model for body-parameter inputs. The code computes the skeleton and foot geometry from that local file. No human mesh, shape basis, joint regressor or licensed model file is distributed here. Only load trusted model files.
+- **[T5-3B](https://huggingface.co/google-t5/t5-3b)**. Transformers resolves this external encoder on first use of a text prompt unless a local path or an embedding is supplied. Consult the model card for its terms.
+- **Humanoid assets**. The repository contains joint labels, ranges and small numerical kinematic descriptions for inference. Meshes, simulator environments, robot description files and tracking policies are excluded. Obtain any additional assets and permissions separately from the relevant providers.
+
+The terms of each dependency continue to apply independently. No general commercial permission is implied by availability of this code or its weights.
