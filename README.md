@@ -9,9 +9,9 @@
 </p>
 <p align="center">School of Electronic Science and Engineering, Nanjing University</p>
 <p align="center">
-  <picture><img src="assets/paper.svg" alt="arXiv · Coming soon"></picture>
+  <a href="https://arxiv.org/abs/2612.26521"><img src="assets/paper.svg" alt="arXiv · 2612.26521"></a>
   <a href="https://bear-ty.github.io/MooM_web/"><img src="assets/project.svg" alt="Open the MooM project page"></a>
-  <picture><img src="assets/citation.svg" alt="BibTeX · Coming soon"></picture>
+  <a href="#citation"><img src="assets/citation.svg" alt="BibTeX · Cite MooM"></a>
   <a href="https://drive.google.com/drive/folders/1bEjdmtYeigti9zDaqmj64S9cztS1mApG?usp=drive_link"><img src="assets/weights.svg" alt="Download weights from Google Drive"></a>
 </p>
 
@@ -207,7 +207,17 @@ The suite covers inference, motion continuation, contact handling, joint limits 
 
 ## Citation
 
-**BibTeX · Coming soon**. The citation will appear here when the paper is available.
+```bibtex
+@misc{xiong2026moomunifiedmultimodalmotion,
+  title={MooM: A Unified Multimodal Motion Engine for Heterogeneous Humanoids},
+  author={Tianyu Xiong and Yi Lu and Qiu Shen and Xun Cao},
+  year={2026},
+  eprint={2612.26521},
+  archivePrefix={arXiv},
+  primaryClass={cs.RO},
+  url={https://arxiv.org/abs/2612.26521},
+}
+```
 
 ## License and attribution
 
