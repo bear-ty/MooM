@@ -55,6 +55,9 @@ def install(archive=None, target=CHECKPOINTS):
         print("Both installed checkpoints passed SHA-256. Skipping download.")
         return
 
+    required = (260 if archive else 500) * 2**20
+    if shutil.disk_usage(target).free < required:
+        raise OSError(f"Free at least {required // 2**20} MiB on the checkpoint volume and retry.")
     with tempfile.TemporaryDirectory(dir=target) as tmp:
         staging = Path(tmp)
         if archive is None:

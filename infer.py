@@ -9,54 +9,16 @@ from moom import MooM, LAYOUT
 from moom.engine import robot_ids
 
 
-def read(path):
-    with np.load(path, allow_pickle=False) as data:
-        if "fps" in data and float(data["fps"]) != 30:
-            raise ValueError("Expected 30 Hz inputs")
-        return {k: data[k] for k in data.files if k != "fps"}
-
-
-def generate(model, args):
-    if args.smpl or args.video:
-        data = read(args.smpl or args.video)
-        if args.smpl:
-            return model.from_smpl(data["pose"], data["beta"], data["trans"])
-        return model.from_video_features(
-            **{
-                k: data[k]
-                for k in ("u", "v", "z", "condition", "root_trans", "root_rot_quat")
-                if k in data
-            }
-        )
-    frames = round(args.duration * 30) if args.duration is not None else None
-    prefix = read(args.prefix)["shared"] if args.prefix else None
-    indices = poses = None
-    if args.keyframes:
-        data = read(args.keyframes)
-        indices = data["indices"]
-        if "poses" in data:
-            poses = data["poses"]
-        else:
-            poses = model.keyposes(data["pose"], data["beta"])
-        if frames is None and "frames" in data:
-            frames = int(data["frames"])
-    embedding = np.load(args.embedding, allow_pickle=False) if args.embedding else None
-    return model.compose(
-        frames=frames,
-        prefix=prefix,
-        indices=indices,
-        poses=poses,
-        prompt=args.prompt,
-        embedding=embedding,
-        seed=args.seed,
-    )
-
+from moom.inputs import generate
+from moom.preview import build
+import os
+import tempfile
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     source = cli.add_mutually_exclusive_group()
     source.add_argument(
-        "--video", type=Path, help="Aligned visual features and a world root (NPZ)"
+        "--video", type=Path, help="MP4/MOV or aligned world-feature NPZ"
     )
     source.add_argument(
         "--smpl", type=Path, help="Body pose, shape and world translation (NPZ)"
@@ -87,13 +49,25 @@ def main():
         default="cuda" if torch.cuda.is_available() else "cpu",
     )
     cli.add_argument(
-        "--t5-path", default="google-t5/t5-3b", help="Text encoder name or local directory"
+        "--t5-path", default=os.environ.get("MOOM_T5","google-t5/t5-3b"), help="Text encoder name or local directory"
     )
     cli.add_argument(
         "--body-model", type=Path, help="Licensed neutral SMPL model for body poses"
     )
     cli.add_argument("--out", type=Path, required=True, help="A new directory to write")
+    cli.add_argument('--camera',choices=['auto','static','moving'],default='auto')
+    cli.add_argument('--person',type=int,help='Track number in descending observation count')
+    cli.add_argument('--cache',type=Path,help='Private video cache for resuming stages')
+    cli.add_argument('--prefix-seconds',type=float,help='Keep the first N seconds of the prefix')
+    cli.add_argument('--hard-anchors',action='store_true',help='Pin shared pose, tilt and height at supplied frames')
+    cli.add_argument('--no-preview',action='store_true',help='Skip offline HTML rendering')
     args = cli.parse_args()
+    if args.prefix_seconds is not None and not args.prefix:
+        cli.error('Use --prefix-seconds with --prefix')
+    if args.hard_anchors and not args.keyframes:
+        cli.error('Use --hard-anchors with --keyframes')
+    if args.cache and args.cache.resolve().is_relative_to(args.out.resolve()):
+        cli.error('Choose a cache separate from the output directory')
     if args.out.exists():
         cli.error("Output already exists. Choose a new directory.")
     if (args.video or args.smpl) and any(
@@ -112,26 +86,36 @@ def main():
     torch.set_num_threads(min(4, torch.get_num_threads()))
     try:
         robots = robot_ids(args.robots)
-        model = MooM(args.weights, args.device, args.body_model, args.t5_path)
+        model = MooM(args.weights or os.getenv("MOOM_WEIGHTS"), args.device, args.body_model, args.t5_path)
         shared = generate(model, args)
-        tracks = model.decode(shared, robots)
-    except (KeyError, ValueError, FileNotFoundError) as exc:
+        history = None
+        if args.prefix and args.prefix.name == 'shared.npz':
+            previous = args.prefix.parent/'corrections.npz'
+            if previous.is_file():
+                history = previous
+        tracks = model.decode(shared, robots, history=history)
+    except (KeyError, ValueError, TypeError, IndexError, RuntimeError, FloatingPointError, OverflowError, OSError) as exc:
         cli.error(str(exc))
-    args.out.mkdir(parents=True, exist_ok=False)
-    np.savez_compressed(args.out / "shared.npz", shared=shared, fps=30)
-    for name, result in tracks.items():
-        np.savez_compressed(args.out / (name + ".npz"), **result)
-        spec = LAYOUT[name]
-        q = result["dof"]
-        delta = model.info["limits"][name]["max_adjustment_rad"]
-        print(
-            f"{spec['name']:12} {len(q)} frames, {q.shape[1]} joints, max adjustment {delta:.5f} rad"
-        )
-    info = dict(model.info, frames=len(shared), robots=robots, fps=30, prompt=args.prompt)
-    (args.out / "motion.json").write_text(
-        json.dumps(info, indent=2, allow_nan=False) + "\n", encoding="utf-8"
-    )
+    from moom.archive import write
+    args.out.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=args.out.parent,prefix='.moom-') as tmp:
+        stage = Path(tmp)/'motion'
+        stage.mkdir()
+        write(stage,model,shared,tracks,args.prompt)
+        if not args.no_preview:
+            build(stage,tracks)
+        if args.out.exists():
+            cli.error('Output already exists. Choose a new directory.')
+        stage.rename(args.out)
+    for name,result in tracks.items():
+        print(f"{LAYOUT[name]['name']:12} {len(shared)} frames, {result['dof'].shape[1]} joints, "
+              f"max adjustment {model.info['limits'][name]['max_adjustment_rad']:.5f} rad, "
+              f"{model.info['contacts'][name]['status']}")
+    for msg in model.info.get('warnings',[]):
+        print("Warning:",msg)
     print("Saved", args.out)
+    if (args.out/'preview.html').exists():
+        print("Open",args.out/'preview.html')
 
 
 if __name__ == "__main__":

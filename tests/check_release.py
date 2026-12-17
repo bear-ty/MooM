@@ -25,7 +25,12 @@ DISALLOWED = {
     ".npy",
     ".env",
 }
-SKIP = {".git", ".venv", "__pycache__", ".pytest_cache", "local", "outputs"}
+EXAMPLES = {
+    "examples/squat_keys.npz": "40d4534acf467f26cf7ca0a6ac007db477bb344ce8b7d6d4fcac2c5ec4672d54",
+    "examples/walk_prefix.npz": "c24c542c49f4e996675531f67d25d3b23c8800c77ef5d842f8cf21d047e373d4",
+    "examples/wave_keys.npz": "cb7dfcfe36bf186270721b994d9e72bb2db64af0d2305bc79cc6e4b4ae2e28d1",
+}
+SKIP = {".git", ".venv", ".video-venv", "__pycache__", ".pytest_cache", "local", "outputs"}
 SENSITIVE = re.compile(
     r"(?:/(?:home|data\d+)/[\w.-]+/|[a-z]:[\\/]Users[\\/]|(?:sk|hf)[_-][a-zA-Z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY)",
     re.I,
@@ -34,15 +39,24 @@ SENSITIVE = re.compile(
 
 def inventory():
     size = 0
+    remaining = EXAMPLES.copy()
     for p in ROOT.rglob("*"):
         parts = p.relative_to(ROOT).parts
         if SKIP.intersection(parts) or not p.is_file():
             continue
-        if p.is_symlink() or p.suffix.lower() in DISALLOWED or p.stat().st_size > 5_000_000:
+        example = remaining.pop(p.relative_to(ROOT).as_posix(), None)
+        if p.is_symlink() or p.stat().st_size > 5_000_000:
             raise ValueError(f"Unexpected asset: {p.name}")
-        if p.suffix != ".webp" and SENSITIVE.search(p.read_text(encoding="utf8")):
+        if example:
+            if hashlib.sha256(p.read_bytes()).hexdigest() != example:
+                raise ValueError(f"Example hash mismatch: {p.name}")
+        elif p.suffix.lower() in DISALLOWED:
+            raise ValueError(f"Unexpected asset: {p.name}")
+        elif p.suffix != ".webp" and SENSITIVE.search(p.read_text(encoding="utf8")):
             raise ValueError(f"Inspect local path or credential in {p.name}")
         size += p.stat().st_size
+    if remaining:
+        raise ValueError(f"Missing examples: {sorted(remaining)}")
     if size > 15_000_000:
         raise ValueError("Check source archive size")
     print("Source inventory passed", size, "bytes")

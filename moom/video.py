@@ -5,7 +5,7 @@ import torch
 from .geometry import encode_root
 
 
-def filtered_rgb_prefix(z, trans, quat, head):
+def filtered_rgb_prefix(z, trans, quat, head, *, metadata=None):
     """Single-pass SG(21/21/17) on the observed G1 track, lifted back to shared z."""
     from scipy.signal import savgol_filter
 
@@ -22,6 +22,11 @@ def filtered_rgb_prefix(z, trans, quat, head):
     quat = smooth(quat * np.r_[1.0, np.cumprod(signs)][:, None], 21)
     quat /= np.linalg.norm(quat, axis=1, keepdims=True)
     root = dict(root_trans=smooth(trans, 21), root_rot_quat=quat)
+    if metadata is not None:
+        from .geometry import heading, quaternion_matrix
+        first = torch.as_tensor(quat[:1],dtype=torch.float64)
+        metadata['filtered_origin_m'] = root['root_trans'][0].tolist()
+        metadata['filtered_heading_rad'] = float(heading(quaternion_matrix(first))[0])
     # The G1 head is nonlinear. Lift the filtered joint angles locally using the
     # minimum-norm damped Jacobian update, initialized at the filtered shared code.
     # Process observed frames only and verify agreement in the measured DoF space.

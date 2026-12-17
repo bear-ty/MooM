@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MooM · Motion preview</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f2f8fb;color:#273e5e;font:15px/1.45 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:4vw 20px}header,footer,.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap}h1{font-size:29px;letter-spacing:-1px;margin:0 auto 0 0;color:#3b527e}span{color:#147c80}b{color:#72589a}select,button{padding:9px 15px;font:inherit;background:white;border:1px solid #bed1dd;border-radius:9px;color:inherit;cursor:pointer}button{background:#147c80;color:white;width:88px}section{background:#fff;border:1px solid #d8e7ed;border-radius:16px;overflow:hidden;margin:20px 0}canvas{width:100%;display:block;aspect-ratio:2/1}.tools{padding:16px}input{accent-color:#147c80;min-width:80px;flex:1}footer{color:#506681;font-size:13px}#clock{font-variant-numeric:tabular-nums}label{display:flex;gap:5px;align-items:center}label input{min-width:0} @media(max-width:620px){canvas{aspect-ratio:1/1}main{padding:20px 10px}.tools{padding:9px;gap:7px}.tools select{padding:6px}#clock{font-size:12px}header{gap:8px}h1{font-size:23px}}</style>
+<main><header><h1>M<span>oo</span><b>M</b></h1><select id="robot" aria-label="Robot"></select><label><input type="checkbox" id="follow" checked>Follow XY</label></header>
+<section><canvas id="c"></canvas><div class="tools"><button id="play">Pause</button><input type="range" id="seek" min="0" value="0" aria-label="Frame"><select id="speed" aria-label="Playback rate"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select><div id="clock"></div></div></section>
+<footer>30 Hz · World Z up · Joint centres and sole probes · Grid at Z = 0 · No visual height correction</footer></main>
+<script>
+const data=/*motion*/, el=k=>document.getElementById(k), cv=el('c'),ctx=cv.getContext('2d'),sel=el('robot'),bar=el('seek'),btn=el('play')
+let d,q,p,frame=0,t0=performance.now(),run=true
+for(const name of Object.keys(data))sel.add(new Option(name,name))
+const buf=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0)).buffer
+function choose(){d=data[sel.value];q=new Int16Array(buf(d.q));p=new Float32Array(buf(d.r));bar.max=d.n-1;draw()}
+function draw(){
+ let i=Math.floor(frame)%d.n,w=cv.clientWidth,h=cv.clientHeight,s=Math.min(devicePixelRatio||1,2)
+ if(cv.width!==Math.round(w*s)||cv.height!==Math.round(h*s)){cv.width=Math.round(w*s);cv.height=Math.round(h*s)}
+ ctx.setTransform(s,0,0,s,0,0);ctx.clearRect(0,0,w,h)
+ for(let side=0;side<2;side++){
+  ctx.save();ctx.beginPath();ctx.rect(side*w/2,0,w/2,h);ctx.clip()
+  let x=p[i*3+side],center=el('follow').checked?x:0, sc=Math.min(h*.68,w*.31)/d.height
+  const xx=a=>(a-center)*sc+w*(.25+.5*side),yy=z=>h*.82-z*sc
+  ctx.fillStyle=side?'#f8f7fb':'#f1f9f9';ctx.fillRect(side*w/2,0,w/2,h)
+  ctx.fillStyle=side?'#72589a':'#147c80';ctx.font='600 12px system-ui';ctx.fillText(side?'SIDE · YZ':'FRONT · XZ',side*w/2+12,21)
+  ctx.beginPath();ctx.moveTo(0,yy(0));ctx.lineTo(w,yy(0))
+  for(let a=Math.round(center*4)-20;a<=Math.round(center*4)+20;a++){const u=xx(a/4);ctx.moveTo(u,yy(0));ctx.lineTo(u,yy(0)+7)}
+  ctx.strokeStyle='#9ab7c4';ctx.lineWidth=1;ctx.stroke()
+  let mark=j=>{let k=(i*d.par.length+j)*3;return [xx(x+q[k+side]/1000),yy(p[i*3+2]+q[k+2]/1000)]}
+  ctx.lineCap='round'
+  d.par.forEach((parent,j)=>{if(parent<0)return;ctx.beginPath();ctx.moveTo(...mark(parent));ctx.lineTo(...mark(j));ctx.lineWidth=Math.max(3,sc*.036);ctx.strokeStyle=side?'#776095':'#167f85';ctx.stroke()})
+  d.par.forEach((parent,j)=>{ctx.beginPath();ctx.arc(...mark(j),Math.max(2,sc*.022),0,Math.PI*2);ctx.fillStyle=j>=d.par.length-2?'#dd884b':'#324d75';ctx.fill()})
+  ctx.fillStyle='#45627b';ctx.font='12px system-ui';ctx.fillText((side?'Y ':'X ')+x.toFixed(2)+' m',side*w/2+12,h-14);ctx.restore()
+ }
+ bar.value=i;el('clock').textContent=(i/30).toFixed(2)+' s  ·  '+(i+1)+' / '+d.n
+}
+function tick(t){if(run){frame=(frame+(t-t0)*.03*Number(el('speed').value))%d.n;draw()}t0=t;requestAnimationFrame(tick)}
+function pause(val){run=val;btn.textContent=val?'Pause':'Play'}
+bar.oninput=()=>{pause(false);frame=Number(bar.value);draw()};btn.onclick=()=>pause(!run);sel.onchange=choose;window.onresize=draw;el('follow').onchange=draw
+choose();requestAnimationFrame(tick)
+</script></html>

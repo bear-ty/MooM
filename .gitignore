@@ -3,6 +3,7 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .venv/
+.video-venv/
 .env
 .DS_Store
 .idea/
@@ -27,3 +28,6 @@ checkpoints/*
 outputs/
 local/
 third_party/
+!examples/wave_keys.npz
+!examples/squat_keys.npz
+!examples/walk_prefix.npz

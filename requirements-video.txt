@@ -1,0 +1,27 @@
+# Python 3.10, Linux x86_64. Keep these packages separate from the core environment.
+torch==2.3.0,!=2.3.0+cpu
+torchvision==0.18.0
+numpy==1.23.5
+scipy==1.15.3
+smplx==0.1.28
+chumpy==0.70
+av==13.0.0
+opencv-python==4.11.0.86
+scikit-image==0.24.0
+ultralytics==8.2.42
+segment-anything==1.0
+timm==0.9.12
+einops==0.8.2
+yacs==0.1.8
+pytorch-minimize==0.1.0
+ninja>=1.11
+matplotlib==3.9.4
+pillow>=10,<12
+pandas>=2,<2.3
+tqdm>=4.66
+PyYAML>=6.0
+evo==1.30.0
+loguru==0.7.2
+# The SPEC checkpoint carries Lightning metadata alongside its state dict.
+pytorch-lightning==2.6.1
+torchmetrics==1.9.0

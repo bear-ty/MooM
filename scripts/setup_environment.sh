@@ -5,6 +5,40 @@ unset PYTHONPATH PYTHONHOME
 export PYTHONNOUSERSITE=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 py="$root/.venv/bin/python"
+video=0
+smpl="${SMPL_MODEL:-}"
+while (( $# )); do
+  case "$1" in
+    --video) video=1 ;;
+    --smpl)
+      [[ $# -ge 2 && -n "$2" ]] || { echo "Expected --smpl /path/to/SMPL_NEUTRAL.pkl" >&2; exit 2; }
+      smpl="$2"
+      video=1
+      shift ;;
+    -h|--help)
+      echo "Usage: bash scripts/setup_environment.sh [--video [--smpl /path/to/SMPL_NEUTRAL.pkl]]"
+      exit 0 ;;
+    *) echo "Unknown option: $1. Run with --help." >&2; exit 2 ;;
+  esac
+  shift
+done
+if (( video )); then
+  if [[ -z "$smpl" ]]; then
+    smpl="$root/local/SMPL_NEUTRAL.pkl"
+    [[ -f "$smpl" ]] || smpl="$root/local/video/frontend/data/smpl/SMPL_NEUTRAL.pkl"
+  fi
+  if [[ ! -f "$smpl" || ! -s "$smpl" ]]; then
+    echo "Pass --smpl /path/to/SMPL_NEUTRAL.pkl or place the licensed file in local/." >&2
+    exit 2
+  fi
+  export SMPL_MODEL="$(realpath "$smpl")"
+  if [[ -n "${MOOM_VIDEO_ASSETS:-}" ]]; then
+    export MOOM_VIDEO_ASSETS="$(realpath "$MOOM_VIDEO_ASSETS")"
+  fi
+  for tool in g++ tar xz; do
+    command -v "$tool" >/dev/null || { echo "Install $tool for MP4 setup." >&2; exit 2; }
+  done
+fi
 archive="${MOOM_WEIGHTS_ZIP:-}"
 if [[ -n "$archive" && "$archive" != /* ]]; then archive="$PWD/$archive"; fi
 cd "$root"
@@ -67,7 +101,14 @@ if [[ -n "$archive" ]]; then
 else
   "$py" scripts/download_weights.py
 fi
-echo "[3/3] Testing inference"
 unset MOOM_WEIGHTS
+check=()
+if (( video )); then
+  unset MOOM_TRAM MOOM_VIDEO_PYTHON MOOM_DETECTOR MOOM_VIMO MOOM_VIDEO_PATH MOOM_MIDAS
+  "$py" scripts/install_video.py --smpl "$SMPL_MODEL"
+  check+=(--video)
+fi
+echo "[3/3] Testing inference"
+"$py" scripts/doctor.py "${check[@]}"
 "$py" -m unittest discover -s tests -v
 echo "Ready. From the repository root run: source .venv/bin/activate"

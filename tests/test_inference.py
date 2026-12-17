@@ -79,10 +79,16 @@ class EndToEnd(unittest.TestCase):
             np.testing.assert_allclose(
                 np.linalg.norm(t["root_rot_quat"], axis=-1), 1, atol=1e-5
             )
-            np.testing.assert_array_equal(t["root_trans"], ref["root_trans"])
-            np.testing.assert_array_equal(
-                t["dof"], np.clip(ref["dof"], spec["lower"], spec["upper"])
-            )
+            self.assertIn(name, e.info["contacts"])
+            self.assertIn(name, e.info["output_filter"])
+            self.assertTrue((t["dof"] >= np.array(spec["lower"])-1.e-6).all())
+            self.assertTrue((t["dof"] <= np.array(spec["upper"])+1.e-6).all())
+            # Refinement can shift heights. The symmetric finish must only make
+            # small lateral edits, with no time shift and no endpoint drift.
+            np.testing.assert_allclose(t["root_trans"][:,:2],ref["root_trans"][:,:2],atol=.0041)
+            np.testing.assert_array_equal(t["root_trans"][[0,-1],:2],ref["root_trans"][[0,-1],:2])
+            baseline = np.clip(ref["dof"],spec["lower"],spec["upper"])
+            self.assertLessEqual(float(abs(t["dof"]-baseline).max()), .18)
         self.assertTrue(set(("lib", "gem", "scripts")).isdisjoint(__import__("sys").modules))
 
     def test_video(self):
